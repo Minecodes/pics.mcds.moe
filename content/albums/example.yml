@@ -1,0 +1,5 @@
+title: "Example Album"
+description: "Replace this with your own album. Photos are referenced by filename from content/photos/."
+cover: null
+order: 1
+photos: []

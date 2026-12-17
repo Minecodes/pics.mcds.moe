@@ -1,0 +1,23 @@
+{
+  "name": "pics-mcds-moe",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Static GDPR-conscious public photo gallery for pics.mcds.moe",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build:media": "node scripts/build-media.mjs",
+    "build": "npm run build:media && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^5.7.10",
+    "exifr": "^7.1.3",
+    "sharp": "^0.34.1",
+    "yaml": "^2.7.1"
+  }
+}

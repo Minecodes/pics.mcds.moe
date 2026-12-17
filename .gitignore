@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+generated/
+public/media/
+public/manifest.json
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log

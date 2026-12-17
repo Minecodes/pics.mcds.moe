@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../components/BaseLayout.astro';
+import PhotoGrid from '../../components/PhotoGrid.astro';
+import { getManifest, photosForAlbum, coverPhotoForAlbum } from '../../lib/manifest';
+
+export function getStaticPaths() {
+  const manifest = getManifest();
+  return manifest.albums.map((album) => ({
+    params: { slug: album.slug },
+    props: { albumSlug: album.slug },
+  }));
+}
+
+const { albumSlug } = Astro.props;
+const manifest = getManifest();
+const album = manifest.albums.find((a) => a.slug === albumSlug);
+if (!album) throw new Error(`Album not found: ${albumSlug}`);
+const photos = photosForAlbum(album.slug);
+const cover = coverPhotoForAlbum(album.slug);
+---
+<BaseLayout title={album.title} description={album.description || `${album.title} album`} image={cover?.sources.fallback}>
+  <section class="page-intro">
+    <div>
+      <p class="eyebrow"><a href="/albums/" style="color: inherit;">Albums</a></p>
+      <h1 class="page-title">{album.title}</h1>
+      {album.description && <p class="page-description">{album.description}</p>}
+    </div>
+    <p class="page-meta">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</p>
+  </section>
+
+  <PhotoGrid photos={photos} label={album.title} />
+</BaseLayout>

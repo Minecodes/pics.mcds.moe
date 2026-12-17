@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import { getManifest } from '../lib/manifest';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const manifest = getManifest();
+const { title, description, image } = Astro.props;
+const site = manifest.site;
+const pageTitle = title ? `${title} · ${site.title}` : site.title;
+const pageDescription = description || site.description;
+const canonical = new URL(Astro.url.pathname, site.baseUrl).toString();
+const ogImage = image ? new URL(image, site.baseUrl).toString() : undefined;
+const pathname = Astro.url.pathname;
+---
+<!doctype html>
+<html lang={site.language || 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={pageDescription} />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <a class="sr-only" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label={`${site.title} home`}>
+          {site.title}
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/" aria-current={pathname === '/' ? 'page' : undefined}>Photos</a>
+          <a href="/albums/" aria-current={pathname.startsWith('/albums') ? 'page' : undefined}>Albums</a>
+          {site.links.map((link) => (
+            <a href={link.url} target="_blank" rel="noopener noreferrer external">{link.label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main id="content">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p>{site.author ? `© ${new Date().getFullYear()} ${site.author}` : site.title}</p>
+        <nav class="footer-links" aria-label="Legal and external">
+          <a href={site.imprintUrl} target="_blank" rel="noopener noreferrer external">Imprint</a>
+          <a href={site.privacyUrl} target="_blank" rel="noopener noreferrer external">Privacy</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

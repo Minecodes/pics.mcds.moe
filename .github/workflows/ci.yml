@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify no unexpected external URLs
+        run: |
+          set -euo pipefail
+          urls=$(grep -RhoE "https?://[^\"' )<>]+" dist | sort -u || true)
+          echo "$urls"
+          # Allow only expected first-party/legal/configured URLs and XML/SVG namespaces.
+          bad=$(echo "$urls" | grep -Ev '^(https://pics\.mcds\.moe(/|$)|https://mcds\.moe/(imprint|privacy)$|http://www\.w3\.org/2000/svg$|http://www\.sitemaps\.org/schemas/sitemap/0\.9$)$' || true)
+          if [ -n "$bad" ]; then
+            echo "Unexpected external URLs found:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi

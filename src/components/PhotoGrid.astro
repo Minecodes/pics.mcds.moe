@@ -1,0 +1,299 @@
+---
+import type { Photo } from '../lib/manifest';
+import { formatDate, exifSummary } from '../lib/manifest';
+
+interface Props {
+  photos: Photo[];
+  label?: string;
+}
+
+const { photos, label = 'Photos' } = Astro.props;
+
+const clientPhotos = photos.map((p) => ({
+  id: p.id,
+  slug: p.slug,
+  title: p.title,
+  alt: p.alt,
+  caption: p.caption,
+  width: p.width,
+  height: p.height,
+  dominantColor: p.dominantColor,
+  lqip: p.lqip,
+  takenAt: p.takenAt,
+  exif: p.exif,
+  sources: p.sources,
+  links: p.links,
+}));
+const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
+---
+{photos.length === 0 ? (
+  <div class="empty-state">
+    <p>No photos yet.</p>
+    <p>Add images to <code>content/photos/</code> and run <code>npm run build</code>.</p>
+  </div>
+) : (
+  <div class="photo-grid" aria-label={label} data-gallery-root={galleryId}>
+    {photos.map((photo, index) => (
+      <button
+        class="photo-card"
+        type="button"
+        data-gallery-index={index}
+        aria-label={`Open photo: ${photo.title}`}
+      >
+        <div class="photo-media" style={`aspect-ratio:${photo.width}/${photo.height}; background:${photo.dominantColor};`}>
+          <picture>
+            {photo.sources.avif && <source type="image/avif" srcset={photo.sources.avif} sizes="(min-width: 1400px) 24vw, (min-width: 980px) 32vw, (min-width: 640px) 48vw, 96vw" />}
+            {photo.sources.webp && <source type="image/webp" srcset={photo.sources.webp} sizes="(min-width: 1400px) 24vw, (min-width: 980px) 32vw, (min-width: 640px) 48vw, 96vw" />}
+            <img
+              src={photo.sources.fallback}
+              srcset={photo.sources.jpg}
+              sizes="(min-width: 1400px) 24vw, (min-width: 980px) 32vw, (min-width: 640px) 48vw, 96vw"
+              width={photo.width}
+              height={photo.height}
+              alt={photo.alt}
+              loading={index < 4 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchpriority={index < 2 ? 'high' : 'auto'}
+              style={`background-image:url('${photo.lqip}'); background-size:cover; background-position:center;`}
+            />
+          </picture>
+        </div>
+        <div class="photo-caption">
+          <span>{photo.title}</span>
+          <span class="exif-hint">{exifSummary(photo.exif) || formatDate(photo.takenAt) || ''}</span>
+        </div>
+      </button>
+    ))}
+    <script type="application/json" data-gallery-data set:html={JSON.stringify(clientPhotos).replace(/</g, '\\u003c')}></script>
+  </div>
+)}
+
+<div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lightbox-topbar">
+    <div class="lightbox-counter" id="lb-counter"></div>
+    <div class="lightbox-title" id="lb-title"></div>
+    <div class="lightbox-actions">
+      <button type="button" class="icon-btn" id="lb-info" aria-label="Toggle details" aria-pressed="true" title="Details">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="lb-close" aria-label="Close viewer" title="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="lightbox-body with-panel" id="lb-body">
+    <div class="lightbox-figure">
+      <button type="button" class="lightbox-nav prev" id="lb-prev" aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="lightbox-image-wrap" id="lb-image-wrap">
+        <picture id="lb-picture">
+          <source id="lb-avif" type="image/avif" />
+          <source id="lb-webp" type="image/webp" />
+          <img id="lb-image" class="lightbox-image" src="" alt="" />
+        </picture>
+      </div>
+      <button type="button" class="lightbox-nav next" id="lb-next" aria-label="Next photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+    <aside class="lightbox-panel" id="lb-panel" aria-label="Photo details">
+      <div class="panel-section">
+        <p class="panel-label">Photo</p>
+        <h2 class="panel-title" id="lb-panel-title"></h2>
+        <p class="panel-caption" id="lb-caption" hidden></p>
+      </div>
+      <div class="panel-section">
+        <p class="panel-label">EXIF</p>
+        <div class="exif-list" id="lb-exif"></div>
+      </div>
+      <div class="panel-section" id="lb-links-section" hidden>
+        <p class="panel-label">Links</p>
+        <div class="panel-links" id="lb-links"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  // @ts-nocheck
+  function initGalleries() {
+    const root = document.querySelector('[data-gallery-root]');
+    const dataEl = root?.querySelector('[data-gallery-data]');
+    const lightbox = document.getElementById('lightbox');
+    if (!root || !dataEl || !lightbox || lightbox.dataset.bound === 'true') return;
+    lightbox.dataset.bound = 'true';
+
+    const photos = JSON.parse(dataEl.textContent || '[]');
+    const items = Array.from(root.querySelectorAll('[data-gallery-index]'));
+    const body = document.getElementById('lb-body');
+    const imageWrap = document.getElementById('lb-image-wrap');
+    const img = document.getElementById('lb-image');
+    const avif = document.getElementById('lb-avif');
+    const webp = document.getElementById('lb-webp');
+    const title = document.getElementById('lb-title');
+    const counter = document.getElementById('lb-counter');
+    const panelTitle = document.getElementById('lb-panel-title');
+    const caption = document.getElementById('lb-caption');
+    const exifEl = document.getElementById('lb-exif');
+    const linksSection = document.getElementById('lb-links-section');
+    const linksEl = document.getElementById('lb-links');
+    const closeBtn = document.getElementById('lb-close');
+    const prevBtn = document.getElementById('lb-prev');
+    const nextBtn = document.getElementById('lb-next');
+    const infoBtn = document.getElementById('lb-info');
+    let index = 0;
+    let lastFocus = null;
+
+    function formatAperture(v) { return v == null ? null : `f/${Number(v) % 1 === 0 ? Number(v).toFixed(0) : Number(v).toFixed(1)}`; }
+    function formatFocal(v) { return v == null ? null : `${Math.round(Number(v))} mm`; }
+    function formatIso(v) { return v == null ? null : `ISO ${Math.round(Number(v))}`; }
+    function formatDate(v) {
+      if (!v) return null;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) return null;
+      return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d);
+    }
+
+    function exifRows(photo) {
+      const e = photo.exif || {};
+      const rows = [];
+      const camera = [e.make, e.model].filter(Boolean).join(' ');
+      if (camera) rows.push(['Camera', camera]);
+      if (e.lens) rows.push(['Lens', e.lens]);
+      if (e.focalLength != null) rows.push(['Focal length', formatFocal(e.focalLength)]);
+      if (e.aperture != null) rows.push(['Aperture', formatAperture(e.aperture)]);
+      if (e.exposureTimeLabel) rows.push(['Shutter', e.exposureTimeLabel]);
+      if (e.iso != null) rows.push(['ISO', formatIso(e.iso)]);
+      if (e.dateTaken) rows.push(['Taken', formatDate(e.dateTaken)]);
+      rows.push(['Size', `${photo.width} × ${photo.height}`]);
+      return rows;
+    }
+
+    function setImage(photo) {
+      imageWrap.classList.remove('zoomed');
+      const sizes = '(min-width: 900px) calc(100vw - 420px), 96vw';
+      avif.srcset = photo.sources.avif || '';
+      avif.sizes = sizes;
+      webp.srcset = photo.sources.webp || '';
+      webp.sizes = sizes;
+      img.src = photo.sources.fallback;
+      img.srcset = photo.sources.jpg || '';
+      img.sizes = sizes;
+      img.width = photo.width;
+      img.height = photo.height;
+      img.alt = photo.alt || photo.title || '';
+      img.style.background = photo.dominantColor || '#1a1d22';
+    }
+
+    function render() {
+      const photo = photos[index];
+      if (!photo) return;
+      setImage(photo);
+      title.textContent = photo.title || '';
+      counter.textContent = `${index + 1} / ${photos.length}`;
+      panelTitle.textContent = photo.title || 'Untitled';
+      caption.textContent = photo.caption || '';
+      caption.hidden = !photo.caption;
+
+      exifEl.innerHTML = '';
+      for (const [key, val] of exifRows(photo)) {
+        const row = document.createElement('div');
+        row.className = 'exif-row';
+        const k = document.createElement('span');
+        k.className = 'exif-key';
+        k.textContent = key;
+        const v = document.createElement('span');
+        v.className = 'exif-val';
+        v.textContent = String(val);
+        row.append(k, v);
+        exifEl.append(row);
+      }
+
+      linksEl.innerHTML = '';
+      const links = Array.isArray(photo.links) ? photo.links : [];
+      linksSection.hidden = links.length === 0;
+      for (const link of links) {
+        const a = document.createElement('a');
+        a.className = 'panel-link';
+        a.href = link.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer external';
+        a.textContent = link.label || link.url;
+        linksEl.append(a);
+      }
+
+      [index - 1, index + 1].forEach((i) => {
+        const p = photos[(i + photos.length) % photos.length];
+        if (!p) return;
+        const pre = new Image();
+        pre.decoding = 'async';
+        pre.src = p.sources.fallback;
+      });
+    }
+
+    function open(i) {
+      index = (i + photos.length) % photos.length;
+      lastFocus = document.activeElement;
+      render();
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      closeBtn.focus({ preventScroll: true });
+    }
+
+    function close() {
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      imageWrap.classList.remove('zoomed');
+      img.removeAttribute('src');
+      img.removeAttribute('srcset');
+      if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
+    }
+
+    function move(delta) {
+      index = (index + delta + photos.length) % photos.length;
+      render();
+    }
+
+    items.forEach((el) => {
+      el.addEventListener('click', () => {
+        const i = Number(el.getAttribute('data-gallery-index') || '0');
+        open(i);
+      });
+    });
+
+    closeBtn.addEventListener('click', close);
+    prevBtn.addEventListener('click', () => move(-1));
+    nextBtn.addEventListener('click', () => move(1));
+    infoBtn.addEventListener('click', () => {
+      const show = !body.classList.contains('with-panel');
+      body.classList.toggle('with-panel', show);
+      infoBtn.setAttribute('aria-pressed', String(show));
+    });
+    imageWrap.addEventListener('click', (e) => {
+      if (e.target.closest('a,button')) return;
+      imageWrap.classList.toggle('zoomed');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.getAttribute('aria-hidden') === 'true') return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+      if (e.key === 'i' || e.key === 'I') { e.preventDefault(); infoBtn.click(); }
+    });
+
+    let touchX = null;
+    imageWrap.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0]?.clientX ?? null; }, { passive: true });
+    imageWrap.addEventListener('touchend', (e) => {
+      if (touchX == null) return;
+      const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
+      touchX = null;
+      if (Math.abs(dx) < 40) return;
+      if (dx > 0) move(-1); else move(1);
+    }, { passive: true });
+  }
+
+  initGalleries();
+  document.addEventListener('astro:page-load', initGalleries);
+</script>

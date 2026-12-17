@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../components/BaseLayout.astro';
+import { getManifest, coverPhotoForAlbum } from '../../lib/manifest';
+
+const manifest = getManifest();
+const albums = manifest.albums;
+---
+<BaseLayout title="Albums" description="Photo albums">
+  <section class="page-intro">
+    <div>
+      <p class="eyebrow">Collection</p>
+      <h1 class="page-title">Albums</h1>
+      <p class="page-description">Browse photos by album.</p>
+    </div>
+    <p class="page-meta">{albums.length} {albums.length === 1 ? 'album' : 'albums'}</p>
+  </section>
+
+  {albums.length === 0 ? (
+    <div class="empty-state">
+      <p>No albums yet.</p>
+      <p>Add an album file in <code>content/albums/</code> and reference photos from <code>content/photos/</code>.</p>
+    </div>
+  ) : (
+    <div class="album-grid">
+      {albums.map((album) => {
+        const cover = coverPhotoForAlbum(album.slug);
+        return (
+          <a class="album-card" href={`/albums/${album.slug}/`}>
+            <div class="album-cover">
+              {cover ? (
+                <picture>
+                  {cover.sources.avif && <source type="image/avif" srcset={cover.sources.avif} sizes="(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 96vw" />}
+                  {cover.sources.webp && <source type="image/webp" srcset={cover.sources.webp} sizes="(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 96vw" />}
+                  <img
+                    src={cover.sources.fallback}
+                    srcset={cover.sources.jpg}
+                    sizes="(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 96vw"
+                    width={cover.width}
+                    height={cover.height}
+                    alt={cover.alt || album.title}
+                    loading="lazy"
+                    decoding="async"
+                    style={`background-image:url('${cover.lqip}'); background-size:cover;`}
+                  />
+                </picture>
+              ) : (
+                <div class="album-cover-empty">No cover</div>
+              )}
+            </div>
+            <div class="album-info">
+              <span class="album-title">{album.title}</span>
+              <span class="album-count">{album.count} {album.count === 1 ? 'photo' : 'photos'}</span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  )}
+</BaseLayout>

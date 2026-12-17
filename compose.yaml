@@ -1,0 +1,16 @@
+services:
+  gallery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pics-mcds-moe:local
+    ports:
+      - "8080:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    restart: unless-stopped

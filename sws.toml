@@ -1,0 +1,68 @@
+[general]
+host = "::"
+port = 8080
+root = "/public"
+log-level = "warn"
+
+directory-listing = false
+cache-control-headers = false
+compression = true
+compression-static = true
+security-headers = true
+ignore-hidden-files = true
+
+page404 = "404.html"
+
+[advanced]
+
+# Default: HTML pages / routes - no cache + strict security headers.
+[[advanced.headers]]
+source = "/**"
+[advanced.headers.headers]
+Cache-Control = "no-cache"
+Content-Security-Policy = "default-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; media-src 'self'; worker-src 'none'; manifest-src 'self'"
+Referrer-Policy = "no-referrer"
+X-Content-Type-Options = "nosniff"
+X-Frame-Options = "DENY"
+Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+Cross-Origin-Opener-Policy = "same-origin"
+Cross-Origin-Resource-Policy = "same-origin"
+
+# Hashed Astro assets: immutable cache.
+[[advanced.headers]]
+source = "/_assets/**"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=31536000, immutable"
+X-Content-Type-Options = "nosniff"
+Cross-Origin-Resource-Policy = "same-origin"
+
+# Generated photo derivatives: immutable cache (content-hashed directories).
+[[advanced.headers]]
+source = "/media/**"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=31536000, immutable"
+X-Content-Type-Options = "nosniff"
+Cross-Origin-Resource-Policy = "same-origin"
+
+# Manifest changes when content changes.
+[[advanced.headers]]
+source = "/manifest.json"
+[advanced.headers.headers]
+Cache-Control = "no-cache"
+Content-Type = "application/json; charset=utf-8"
+X-Content-Type-Options = "nosniff"
+Cross-Origin-Resource-Policy = "same-origin"
+
+# Favicon / robots.
+[[advanced.headers]]
+source = "/favicon.svg"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=604800"
+X-Content-Type-Options = "nosniff"
+
+[[advanced.headers]]
+source = "/robots.txt"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=86400"
+Content-Type = "text/plain; charset=utf-8"
+X-Content-Type-Options = "nosniff"
