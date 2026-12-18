@@ -1,0 +1,19 @@
+Image and Media License
+=======================
+
+Copyright (c) 2026 mcds / Minecodes. All rights reserved.
+
+This license applies to:
+
+- source photographs in `content/photos/`
+- generated image derivatives in `public/media/` and `dist/media/`
+- any previews, thumbnails, or other files derived from those photographs
+
+All photographs and derived images are licensed under **All Rights Reserved**.
+
+No permission is granted to copy, reuse, redistribute, publish, modify, or
+create derivative works from the images, in whole or in part, without explicit
+written permission from the copyright holder.
+
+This license does not apply to the source code or configuration of this
+repository; those files are licensed under the MIT License in `LICENSE`.

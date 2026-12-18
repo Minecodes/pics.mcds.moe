@@ -1,0 +1,8 @@
+title: "Animals"
+description: "Just some animal photos I took."
+cover: "1ab6d352.jpg"
+order: 1
+photos:
+  - 1ab6d352.jpg
+  - 9b60c927.jpg
+  - 77a6bad5.jpg

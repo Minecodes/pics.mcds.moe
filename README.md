@@ -44,7 +44,7 @@ Supported input formats: `.jpg`, `.jpeg`, `.png`, `.webp`, `.tif`, `.tiff`, `.av
 
 The build generates optimized derivatives into `public/media/` (gitignored) and a manifest into `generated/`.
 
-`content/photos/*` is gitignored by default to avoid accidentally committing originals. Commit photos only when you have the rights and intent to publish them in the repository.
+Source photos in `content/photos/` are tracked by git so the gallery can be rebuilt from the repository. See [`LICENSE-IMAGES`](./LICENSE-IMAGES) for rights and reuse rules.
 
 ### Define albums
 
@@ -150,7 +150,9 @@ Dockerfile
 - [`docs/deployment.md`](./docs/deployment.md) — Docker/SWS deployment and hardening
 - [`docs/privacy.md`](./docs/privacy.md) — privacy/GDPR-DSGVO technical notes
 
-## Photo license
+## License
 
-Code/config in this repository can be licensed separately (add a LICENSE file if/when you choose one).  
-**Photos are not covered by an open-source license unless explicitly stated.** Photos added by the repository owner are **All Rights Reserved**.
+- Source code, configuration, and documentation: [MIT License](./LICENSE).
+- Photographs and generated image derivatives: [All Rights Reserved](./LICENSE-IMAGES); no reuse without permission.
+- Atkinson Hyperlegible font: SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+- Third-party dependencies remain under their respective upstream licenses.

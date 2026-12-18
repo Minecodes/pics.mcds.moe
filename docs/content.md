@@ -25,7 +25,7 @@ Supported inputs: `.jpg`, `.jpeg`, `.png`, `.webp`, `.tif`, `.tiff`, `.avif`, `.
 
 - Files in `content/photos/` are **source inputs**. They are not copied to `dist/`.
 - The build creates web derivatives in `public/media/` and strips metadata.
-- `content/photos/*` is ignored by git by default (except `.gitkeep` / `README.md`) to avoid accidentally publishing private/original files. Commit source photos only when you intentionally want them in the repository and you have the rights to do so.
+- `content/photos/*` is tracked by git so the gallery can be rebuilt from the repository. See [`../LICENSE-IMAGES`](../LICENSE-IMAGES) for rights and reuse rules.
 
 ## Configure the site
 

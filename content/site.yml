@@ -1,6 +1,8 @@
 title: "pics.mcds.moe"
-description: "A public photo gallery."
-author: "mcds"
+description: "Just some photos made by me."
+author: "Thies Ohme aka. Minecodes"
 baseUrl: "https://pics.mcds.moe"
 language: "en"
-links: []
+links:
+  - label: "Website"
+    url: "https://mcds.moe"

@@ -25,7 +25,7 @@ FROM joseluisq/static-web-server:2-alpine AS runtime
 
 LABEL org.opencontainers.image.source="https://github.com/Minecodes/pics.mcds.moe"
 LABEL org.opencontainers.image.description="Static GDPR-conscious public photo gallery"
-LABEL org.opencontainers.image.licenses="UNLICENSED"
+LABEL org.opencontainers.image.licenses="MIT AND LicenseRef-All-Rights-Reserved AND OFL-1.1"
 
 # Copy built site and server config.
 COPY --chown=65532:65532 sws.toml /etc/sws.toml

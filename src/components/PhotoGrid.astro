@@ -90,7 +90,7 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
         <picture id="lb-picture">
           <source id="lb-avif" type="image/avif" />
           <source id="lb-webp" type="image/webp" />
-          <img id="lb-image" class="lightbox-image" src="" alt="" />
+          <img id="lb-image" class="lightbox-image" src="" alt="" draggable="false" />
         </picture>
       </div>
       <button type="button" class="lightbox-nav next" id="lb-next" aria-label="Next photo">
@@ -144,6 +144,15 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
     const infoBtn = document.getElementById('lb-info');
     let index = 0;
     let lastFocus = null;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let baseW = 0;
+    let baseH = 0;
+    let pointers = new Map();
+    let pinchStart = null;
+    let dragState = null;
+    let suppressClickUntil = 0;
 
     function formatAperture(v) { return v == null ? null : `f/${Number(v) % 1 === 0 ? Number(v).toFixed(0) : Number(v).toFixed(1)}`; }
     function formatFocal(v) { return v == null ? null : `${Math.round(Number(v))} mm`; }
@@ -170,8 +179,67 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
       return rows;
     }
 
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+    function updateZoomUI() {
+      imageWrap.classList.toggle('zoomed', zoom > 1.01);
+      imageWrap.classList.toggle('dragging', !!dragState);
+      img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    }
+
+    function viewportSize() {
+      const styles = getComputedStyle(imageWrap);
+      const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+      const padY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+      return {
+        width: Math.max(1, imageWrap.clientWidth - padX),
+        height: Math.max(1, imageWrap.clientHeight - padY),
+      };
+    }
+
+    function clampPan() {
+      const view = viewportSize();
+      const maxX = Math.max(0, (baseW * zoom - view.width) / 2);
+      const maxY = Math.max(0, (baseH * zoom - view.height) / 2);
+      panX = clamp(panX, -maxX, maxX);
+      panY = clamp(panY, -maxY, maxY);
+    }
+
+    function setZoom(nextZoom, originClientX, originClientY) {
+      const wrapRect = imageWrap.getBoundingClientRect();
+      const prev = zoom;
+      zoom = clamp(nextZoom, 1, 6);
+      if (Math.abs(zoom - prev) < 0.001) return;
+      const cx = (originClientX ?? (wrapRect.left + wrapRect.width / 2)) - (wrapRect.left + wrapRect.width / 2);
+      const cy = (originClientY ?? (wrapRect.top + wrapRect.height / 2)) - (wrapRect.top + wrapRect.height / 2);
+      const ratio = zoom / prev;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      clampPan();
+      updateZoomUI();
+    }
+
+    function resetZoom() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      pointers.clear();
+      pinchStart = null;
+      dragState = null;
+      suppressClickUntil = 0;
+      updateZoomUI();
+    }
+
+    function syncBaseSize() {
+      const rect = img.getBoundingClientRect();
+      baseW = zoom ? rect.width / zoom : rect.width;
+      baseH = zoom ? rect.height / zoom : rect.height;
+      clampPan();
+      updateZoomUI();
+    }
+
     function setImage(photo) {
-      imageWrap.classList.remove('zoomed');
+      resetZoom();
       const sizes = '(min-width: 900px) calc(100vw - 420px), 96vw';
       avif.srcset = photo.sources.avif || '';
       avif.sizes = sizes;
@@ -184,6 +252,8 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
       img.height = photo.height;
       img.alt = photo.alt || photo.title || '';
       img.style.background = photo.dominantColor || '#1a1d22';
+      img.style.transform = 'translate(0px, 0px) scale(1)';
+      requestAnimationFrame(syncBaseSize);
     }
 
     function render() {
@@ -244,7 +314,7 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
     function close() {
       lightbox.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
-      imageWrap.classList.remove('zoomed');
+      resetZoom();
       img.removeAttribute('src');
       img.removeAttribute('srcset');
       if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
@@ -270,9 +340,114 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
       body.classList.toggle('with-panel', show);
       infoBtn.setAttribute('aria-pressed', String(show));
     });
-    imageWrap.addEventListener('click', (e) => {
+    imageWrap.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setZoom(zoom * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+
+    imageWrap.addEventListener('pointerdown', (e) => {
       if (e.target.closest('a,button')) return;
-      imageWrap.classList.toggle('zoomed');
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      imageWrap.setPointerCapture?.(e.pointerId);
+      if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        pinchStart = {
+          dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+          zoom,
+          cx: (pts[0].x + pts[1].x) / 2,
+          cy: (pts[0].y + pts[1].y) / 2,
+          panX,
+          panY,
+        };
+        dragState = null;
+      } else if (pointers.size === 1 && zoom > 1.01) {
+        dragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          startPanX: panX,
+          startPanY: panY,
+          moved: false,
+        };
+      }
+      updateZoomUI();
+    });
+
+    imageWrap.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2 && pinchStart) {
+        const pts = Array.from(pointers.values()).slice(0, 2);
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+        const wrapRect = imageWrap.getBoundingClientRect();
+        const cx = (pts[0].x + pts[1].x) / 2;
+        const cy = (pts[0].y + pts[1].y) / 2;
+        const factor = dist / pinchStart.dist;
+        const nextZoom = clamp(pinchStart.zoom * factor, 1, 6);
+        const ratio = nextZoom / pinchStart.zoom;
+        const startCx = pinchStart.cx - (wrapRect.left + wrapRect.width / 2);
+        const startCy = pinchStart.cy - (wrapRect.top + wrapRect.height / 2);
+        panX = startCx - (startCx - pinchStart.panX) * ratio + (cx - pinchStart.cx);
+        panY = startCy - (startCy - pinchStart.panY) * ratio + (cy - pinchStart.cy);
+        zoom = nextZoom;
+        clampPan();
+        updateZoomUI();
+        suppressClickUntil = performance.now() + 150;
+      } else if (dragState && dragState.pointerId === e.pointerId && zoom > 1.01) {
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+        if (!dragState.moved && Math.hypot(dx, dy) < 3) return;
+        dragState.moved = true;
+        panX = dragState.startPanX + dx;
+        panY = dragState.startPanY + dy;
+        clampPan();
+        updateZoomUI();
+      }
+    });
+
+    function endPointer(e) {
+      if (!pointers.has(e.pointerId)) return;
+      const wasDrag = dragState?.pointerId === e.pointerId && dragState.moved;
+      const wasPinch = pointers.size >= 2;
+      pointers.delete(e.pointerId);
+      imageWrap.releasePointerCapture?.(e.pointerId);
+      if (wasDrag || wasPinch) suppressClickUntil = performance.now() + 150;
+      if (pointers.size < 2) pinchStart = null;
+      if (dragState?.pointerId === e.pointerId) dragState = null;
+      if (pointers.size === 1 && zoom > 1.01) {
+        const [remainingId] = pointers.keys();
+        const remaining = pointers.get(remainingId);
+        dragState = {
+          pointerId: remainingId,
+          startX: remaining.x,
+          startY: remaining.y,
+          startPanX: panX,
+          startPanY: panY,
+          moved: true,
+        };
+      }
+      updateZoomUI();
+    }
+    imageWrap.addEventListener('pointerup', endPointer);
+    imageWrap.addEventListener('pointercancel', endPointer);
+    img.addEventListener('dragstart', (e) => e.preventDefault());
+
+    imageWrap.addEventListener('click', (e) => {
+      if (performance.now() < suppressClickUntil) return;
+      if (e.target.closest('a,button')) return;
+      if (zoom > 1.01) {
+        resetZoom();
+        return;
+      }
+      setZoom(2.5, e.clientX, e.clientY);
+    });
+
+    img.addEventListener('load', syncBaseSize, { once: true });
+    window.addEventListener('resize', () => {
+      if (lightbox.getAttribute('aria-hidden') === 'true') return;
+      syncBaseSize();
     });
 
     document.addEventListener('keydown', (e) => {
@@ -283,13 +458,17 @@ const galleryId = `gallery-${Math.random().toString(36).slice(2, 9)}`;
       if (e.key === 'i' || e.key === 'I') { e.preventDefault(); infoBtn.click(); }
     });
 
+    // Swipe navigation at zoom level 1 (while zoomed, single-finger drag pans).
     let touchX = null;
-    imageWrap.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0]?.clientX ?? null; }, { passive: true });
+    imageWrap.addEventListener('touchstart', (e) => {
+      if (zoom > 1.01 || e.touches.length !== 1) { touchX = null; return; }
+      touchX = e.changedTouches[0]?.clientX ?? null;
+    }, { passive: true });
     imageWrap.addEventListener('touchend', (e) => {
-      if (touchX == null) return;
+      if (touchX == null || zoom > 1.01) return;
       const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
       touchX = null;
-      if (Math.abs(dx) < 40) return;
+      if (Math.abs(dx) < 50) return;
       if (dx > 0) move(-1); else move(1);
     }, { passive: true });
   }
