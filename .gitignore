@@ -4,6 +4,11 @@ dist/
 generated/
 public/media/
 public/manifest.json
+
+# Local source photos (kept out of git by default; commit only if you have rights/intent)
+content/photos/*
+!content/photos/.gitkeep
+!content/photos/README.md
 .env
 .env.*
 !.env.example

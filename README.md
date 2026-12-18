@@ -28,6 +28,8 @@ This project is designed for data minimization:
 
 > Legal compliance also depends on your hosting/operator setup and the content of your imprint/privacy pages.
 
+See detailed docs in [`docs/`](./docs/README.md).
+
 ## Content
 
 ### Add photos
@@ -41,6 +43,8 @@ content/photos/
 Supported input formats: `.jpg`, `.jpeg`, `.png`, `.webp`, `.tif`, `.tiff`, `.avif`, `.heic`, `.heif`.
 
 The build generates optimized derivatives into `public/media/` (gitignored) and a manifest into `generated/`.
+
+`content/photos/*` is gitignored by default to avoid accidentally committing originals. Commit photos only when you have the rights and intent to publish them in the repository.
 
 ### Define albums
 
@@ -135,6 +139,18 @@ content/
 scripts/
   build-media.mjs   # EXIF whitelist + derivative generation
 src/                # Astro site
+docs/               # project documentation
 sws.toml            # static-web-server config + headers
 Dockerfile
 ```
+
+## Documentation
+
+- [`docs/content.md`](./docs/content.md) — content and album workflow
+- [`docs/deployment.md`](./docs/deployment.md) — Docker/SWS deployment and hardening
+- [`docs/privacy.md`](./docs/privacy.md) — privacy/GDPR-DSGVO technical notes
+
+## Photo license
+
+Code/config in this repository can be licensed separately (add a LICENSE file if/when you choose one).  
+**Photos are not covered by an open-source license unless explicitly stated.** Photos added by the repository owner are **All Rights Reserved**.
