@@ -32,8 +32,9 @@ jobs:
           set -euo pipefail
           urls=$(grep -RhoE "https?://[^\"' )<>]+" dist | sort -u || true)
           echo "$urls"
-          # Allow only expected first-party/legal/configured URLs and XML/SVG namespaces.
-          bad=$(echo "$urls" | grep -Ev '^(https://pics\.mcds\.moe(/|$)|https://mcds\.moe/(imprint|privacy)$|http://www\.w3\.org/2000/svg$|http://www\.sitemaps\.org/schemas/sitemap/0\.9$)$' || true)
+          # Allow only expected first-party/legal/configured URLs, the SIL OFL URL in the font license,
+          # and XML/SVG namespaces.
+          bad=$(echo "$urls" | grep -Ev '^(https://pics\.mcds\.moe(/.*)?|https://mcds\.moe/?|https://mcds\.moe/(imprint|privacy)|http://scripts\.sil\.org/OFL|http://www\.w3\.org/2000/svg|http://www\.sitemaps\.org/schemas/sitemap/0\.9)$' || true)
           if [ -n "$bad" ]; then
             echo "Unexpected external URLs found:" >&2
             echo "$bad" >&2

@@ -111,8 +111,10 @@ GitHub Actions workflows:
 The CI external-URL check currently allows only:
 
 - `https://pics.mcds.moe/...` (site URLs)
+- `https://mcds.moe` (configured external website link)
 - `https://mcds.moe/imprint`
 - `https://mcds.moe/privacy`
+- `http://scripts.sil.org/OFL` (Atkinson Hyperlegible font license text)
 - `http://www.w3.org/2000/svg` (SVG namespace)
 - `http://www.sitemaps.org/schemas/sitemap/0.9` (sitemap namespace)
 
