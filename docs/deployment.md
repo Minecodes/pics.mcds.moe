@@ -103,12 +103,15 @@ If you deploy behind another proxy/CDN, ensure it preserves or complements these
 
 ## CI
 
-GitHub Actions workflows:
+GitHub Actions has one workflow:
 
-- `.github/workflows/ci.yml` — installs, builds, and fails on unexpected external URLs in `dist/`.
-- `.github/workflows/docker.yml` — builds Docker image and pushes to GHCR on non-PR events.
+- `.github/workflows/docker.yml` — builds the Docker image, verifies external URLs as part of that build, and pushes to GHCR on non-PR events.
 
-The CI external-URL check currently allows only:
+There is no separate Node build job: media generation, site build, and the external URL check all happen once inside the Docker build.
+
+Docker builds use BuildKit cache mounts for `/app/generated` and `/app/public/media`, so the incremental media cache from `scripts/build-media.mjs` survives across builds. `docker.yml` imports the BuildKit cache from the GitHub Actions cache and exports it on non-PR events (`cache-from: type=gha`, `cache-to: type=gha,mode=max`). Unchanged photos should log `cached`; only changed photos are regenerated.
+
+The external-URL check in `scripts/check-external-urls.mjs` currently allows only:
 
 - `https://pics.mcds.moe/...` (site URLs)
 - `https://mcds.moe` (configured external website link)

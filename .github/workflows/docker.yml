@@ -7,6 +7,7 @@ on:
   pull_request:
 
 permissions:
+  actions: write
   contents: read
   packages: write
 
@@ -52,3 +53,5 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: false
+          cache-from: type=gha
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}

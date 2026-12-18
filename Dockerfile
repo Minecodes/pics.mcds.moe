@@ -9,6 +9,9 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
+# Ensure cache mount targets exist before the build step.
+RUN mkdir -p /app/generated /app/public/media
+
 # Copy source.
 COPY astro.config.mjs tsconfig.json ./
 COPY scripts ./scripts
@@ -18,7 +21,13 @@ COPY content ./content
 
 # Build media derivatives and static site.
 # Source photos are read from content/photos during build.
-RUN npm run build
+# BuildKit cache mounts let the incremental media cache survive across builds.
+RUN --mount=type=cache,id=pics-mcds-generated,target=/app/generated,sharing=locked \
+    --mount=type=cache,id=pics-mcds-media,target=/app/public/media,sharing=locked \
+    npm run build
+
+# Fail the image build on unexpected external URLs instead of running a second CI build.
+RUN node scripts/check-external-urls.mjs dist
 
 # Runtime: minimal static web server.
 FROM joseluisq/static-web-server:2-alpine AS runtime
